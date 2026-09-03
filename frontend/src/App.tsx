@@ -42,7 +42,17 @@ function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>Reservar turno</h1>
+        <div className="app-header-top">
+          <h1>Reservar turno</h1>
+          <a
+            className="code-link"
+            href="https://github.com/bereail/turnero"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Ver código
+          </a>
+        </div>
         {servicio && paso !== 'confirmado' && (
           <p className="breadcrumb">{servicio.nombre}{horario ? ` · ${horario.slice(11, 16)}hs` : ''}</p>
         )}
