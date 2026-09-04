@@ -36,7 +36,26 @@ backend/negocio/
   models.py          # Servicio, Turno
   api_views.py        # endpoints DRF
   tests/                # tests de logic/, sin tocar la base de datos
+
+backend/disponibilidad_api/   # servicio async aparte (FastAPI), ver más abajo
 ```
+
+### Por qué hay un segundo servicio (FastAPI) además de Django
+
+`GET /servicios/{id}/horarios` es, con diferencia, el endpoint con más lecturas
+concurrentes: cada visitante de la página de reserva lo consulta al elegir día, y de
+nuevo cada vez que cambia de fecha en el calendario — antes de que exista ninguna
+escritura. Ese patrón (mucha lectura concurrente, sin necesidad de transacción) es
+justo el caso donde I/O async rinde más que un worker WSGI sync bloqueado esperando a
+Postgres.
+
+`backend/disponibilidad_api/` expone ese único endpoint con FastAPI + asyncpg, leyendo
+de la misma base Postgres (solo lectura). No reimplementa la regla de negocio: importa
+directo `negocio.logic.disponibilidad.calcular_horarios_disponibles`, la misma función
+pura que ya usa Django y que ya está testeada — el servicio nuevo le cambia la entrada
+de datos (Postgres async en vez del ORM) y la interfaz (OpenAPI autogenerado en
+`/docs`), no la regla de negocio. Django/DRF sigue siendo el único que escribe (crear
+turno, webhook de pago): ahí la consistencia importa más que la latencia.
 
 ## Stack
 
@@ -44,7 +63,8 @@ backend/negocio/
 - **Frontend:** React 19 + TypeScript + Vite
 - **Base de datos:** PostgreSQL
 - **Pagos:** Mercado Pago (Checkout Pro)
-- **Infraestructura:** Docker + docker-compose (backend, frontend con nginx, Postgres)
+- **Servicio de disponibilidad:** FastAPI + asyncpg (async, solo lectura)
+- **Infraestructura:** Docker + docker-compose (backend, disponibilidad-api, frontend con nginx, Postgres)
 
 ## Correr el proyecto
 
@@ -58,6 +78,8 @@ docker compose up --build
 - Frontend: http://localhost:5173
 - API: http://localhost:8000/api
 - Admin: http://localhost:8000/admin
+- API de disponibilidad (FastAPI): http://localhost:8001/servicios/{id}/horarios?dia=YYYY-MM-DD
+  — documentación interactiva en http://localhost:8001/docs
 
 ### Sin Docker (desarrollo local)
 
@@ -91,6 +113,15 @@ cd backend && python manage.py test negocio
 
 La lógica de disponibilidad y de cálculo de seña está cubierta con tests que no tocan
 la base de datos (`SimpleTestCase`), mismo enfoque que en METANUTRIC.
+
+El servicio de disponibilidad (FastAPI) se testea aparte, mockeando la capa de datos
+(sin Postgres real):
+
+```bash
+cd backend
+pip install -r disponibilidad_api/requirements-test.txt
+pytest disponibilidad_api/tests
+```
 
 ## Mercado Pago — probar sin plata real
 

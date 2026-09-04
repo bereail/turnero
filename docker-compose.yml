@@ -28,6 +28,20 @@ services:
     command: >
       sh -c "python manage.py migrate && gunicorn config.wsgi:application --bind 0.0.0.0:8000"
 
+  disponibilidad-api:
+    build:
+      context: ./backend
+      dockerfile: disponibilidad_api/Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8001:8001"
+
   frontend:
     build: ./frontend
     restart: unless-stopped
