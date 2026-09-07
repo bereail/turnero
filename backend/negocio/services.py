@@ -59,6 +59,9 @@ def crear_turno(
     y el turno queda `pendiente_pago` hasta que el webhook confirme. Si no pide
     seña, el turno queda `confirmado` directo.
     """
+    if timezone.is_aware(inicio):
+        inicio = timezone.make_naive(inicio)
+    
     fin = inicio + timedelta(minutes=servicio.duracion_minutos)
 
     disponibles = listar_horarios_disponibles(servicio, inicio.date())

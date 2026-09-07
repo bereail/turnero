@@ -16,3 +16,6 @@ frontend/dist/
 .vscode/
 .idea/
 .claude/
+
+# Windows
+desktop.ini
